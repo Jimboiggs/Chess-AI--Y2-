@@ -1,5 +1,5 @@
 # Captures the best piece or does random move if no pieces can be taken
-
+import random
 from extension.board_utils import list_legal_moves_for, take_notes
 
 values = {
@@ -32,7 +32,7 @@ def agent(board, player, var):
     captureCount = 0
     for piece, move in legal:
         if move.captures != None:
-            value = move.captures.getValue
+            value = getValue(move.captures)
             bestMoves[value] = piece, move
             captureCount += 1
 

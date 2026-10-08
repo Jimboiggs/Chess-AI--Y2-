@@ -1,44 +1,53 @@
+# Captures the best piece or does random move if no pieces can be taken
 import random
 from extension.board_utils import list_legal_moves_for, take_notes
 
+values = {
+    "pawn" : 1,
+    "knight" : 3,
+    "bishop" : 3,
+    "right" : 5,
+    "queen" : 9,
+    "king" : 10
+}
+
+def getValue(piece):
+    return values.get(piece.name.lower(), 0)
+
 def agent(board, player, var):
-    """"
-    This is an example of your designed Agent
-
-    Parameters
-    ----------
-    board: the current chess board
-    player: your assigned player role (white or black)
-    var:  [ply, THINKING_TIME_BUDGET] a list cotaining the ply ID and the thinking_time_budget (secs)
-
-    Returns
-    -------
-    piece: your selected chess piece
-    move_opt: your selected move of your selected chess piece
-    
-    Hints:
-    -----
-    - List of players on the current board game: list(board.players) - default list: [Player (white), Player (black)]
-    - board.players[0].name = "white" and board.players[1].name = "black"
-    - Name of the player assigned to the Agent (either "white" or "black"): player.name
-    - list of pieces of the current player: list(board.get_player_pieces(player))
-    - List of pieces and corresponding moves for each pieces of the player: piece, move_opt = list_legal_moves_for(board, player)
-    - From var: ply ID = var[0], timeout = var[1]
-    - Use the timeout variable together with time.perf_counter()
-    to ensure the agent returns its best move before the time limit expires.
-    """
     piece, move_opt = None, None
+    bestMoves = {
+        1 : None,
+        3 : None,
+        5 : None,
+        9 : None,
+        10 : None
+    }
     print(f"Ply: {var[0]}")
-    
-    if player.name == "white":
-        legal = list_legal_moves_for(board, player)
-        if legal:
-            # Randome choice from a list of legal move from all pieces
-            piece, move_opt = random.choice(legal)
-    else:
-        legal = list_legal_moves_for(board, player)
-        if legal:
-            # Randome choice from a list of legal move from all pieces
-            piece, move_opt = random.choice(legal)
+    legal = list_legal_moves_for(board, player)
+    if not legal:
+        return None, None
+    # piece, move_opt = random.choice(legal)
+
+    captureCount = 0
+    for piece, move in legal:
+        if move.captures != None:
+            value = getValue(move.captures)
+            bestMoves[value] = piece, move
+            captureCount += 1
+
+    if captureCount == 0:
+        piece, move_opt = random.choice(legal)
+
+    if bestMoves[10] != None:
+        piece, move_opt = bestMoves[10]
+    elif bestMoves[9] != None:
+        piece, move_opt = bestMoves[9]
+    elif bestMoves[5] != None:
+        piece, move_opt = bestMoves[5]
+    elif bestMoves[3] != None:
+            piece, move_opt = bestMoves[3]
+    elif bestMoves[1] != None:
+            piece, move_opt = bestMoves[1]
 
     return piece, move_opt
