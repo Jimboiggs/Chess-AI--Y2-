@@ -31,10 +31,12 @@ def agent(board, player, var):
 
     captureCount = 0
     for piece, move in legal:
-        if move.captures != None:
-            value = getValue(move.captures)
-            bestMoves[value] = piece, move
-            captureCount += 1
+        if move.captures:
+            for pos in move.captures:
+                target = board[pos].piece
+                value = getValue(target)
+                bestMoves[value] = piece, move
+                captureCount += 1
 
     if captureCount == 0:
         piece, move_opt = random.choice(legal)
