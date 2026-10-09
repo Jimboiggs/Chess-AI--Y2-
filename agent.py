@@ -74,12 +74,13 @@ def agent(board, player, var):
     legal = list_legal_moves_for(board, player)
     if not legal:
         return None, None
-    bestPair = legal[0]
 
     depthBestScore = -float("inf")
     depth = 1
     try:
         while True:
+            depthBestScore = -float("inf")
+            depthBestPair = None
             for piece, move in legal:
                 sim = simulate(board, piece, move)
                 score = minimax(sim, depth - 1, False, player, deadline)
