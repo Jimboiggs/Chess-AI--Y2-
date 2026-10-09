@@ -11,6 +11,9 @@ values = {
     "king" : 10
 }
 
+# Depth of minimax
+DEPTH = 2
+
 def getValue(piece):
     return values.get(piece.name.lower(), 0)
 
@@ -65,5 +68,17 @@ def minimax(board, depth, maximising, player):
 
 def agent(board, player, var):
     piece, move_opt = None, None
+    legal = list_legal_moves_for(board, player)
+    if not legal:
+        return None, None
 
-    return piece, move_opt
+    bestScore = -float("inf")
+    bestPair = None, None
+    for piece, move in legal:
+        sim = simulate(board, piece, move)
+        score = minimax(sim, DEPTH - 1, False, player)
+        if score > bestScore:
+            bestScore = score
+
+
+    return bestPair
