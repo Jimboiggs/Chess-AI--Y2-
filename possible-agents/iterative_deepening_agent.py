@@ -1,6 +1,6 @@
 # Simulates the best move, expects the opponent to make the worst move for the agent
-import random
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
+import time
 
 values = {
     "pawn" : 1,
@@ -37,7 +37,12 @@ def simulate(board, piece, move):
     simPiece.move(simMove)
     return simBoard
 
-def minimax(board, depth, maximising, player):
+class OutOfTime(Exception):
+    pass
+
+def minimax(board, depth, maximising, player, deadline):
+    if time.perf_counter() > deadline:
+        raise OutOfTime
     side = board.current_player
     moves = list_legal_moves_for(board, side)
     if not moves:
@@ -52,14 +57,14 @@ def minimax(board, depth, maximising, player):
             best = -float("inf")
             for piece, move in moves:
                 sim = simulate(board, piece, move)
-                score = minimax(sim, depth - 1, not maximising, player)
+                score = minimax(sim, depth - 1, not maximising, player, deadline)
                 best = max(best, score)
             return best
         else:
             best = float("inf")
             for piece, move in moves:
                 sim = simulate(board, piece, move)
-                score = minimax(sim, depth - 1, not maximising, player)
+                score = minimax(sim, depth - 1, not maximising, player, deadline)
                 best = min(best, score)
             return best
 
@@ -69,16 +74,22 @@ def agent(board, player, var):
     legal = list_legal_moves_for(board, player)
     if not legal:
         return None, None
-    piece, move_opt = legal[0]
+    bestPair = legal[0]
 
-    bestScore = -float("inf")
-    bestPair = None, None
+    depthBestScore = -float("inf")
     depth = 1
-    for piece, move in legal:
-        sim = simulate(board, piece, move)
-        score = minimax(sim, depth - 1, False, player)
-        if score > bestScore:
-            bestScore = score
-            bestPair = piece, move
-
+    try:
+        while True:
+            for piece, move in legal:
+                sim = simulate(board, piece, move)
+                score = minimax(sim, depth - 1, False, player, deadline)
+                if score > depthBestScore:
+                    depthBestScore = score
+                    depthBestPair = piece, move
+            bestPair = depthBestPair
+            if depthBestScore >= 10000 or depth >= 30:
+                break
+            depth += 1
+    except OutOfTime:
+        pass
     return bestPair
