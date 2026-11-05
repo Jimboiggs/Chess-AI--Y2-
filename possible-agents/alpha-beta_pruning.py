@@ -1,12 +1,13 @@
 # Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning)
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
 import time
+import random
 
 values = {
     "pawn" : 1,
     "knight" : 3,
     "bishop" : 3,
-    "right" : 5,
+    "right" : 7,
     "queen" : 9,
     "king" : 10
 }
@@ -80,6 +81,7 @@ def agent(board, player, var):
     legal = list_legal_moves_for(board, player)
     if not legal:
         return None, None
+    random.shuffle(legal)
 
     depthBestScore = -float("inf")
     depth = 1
