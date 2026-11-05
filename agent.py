@@ -1,4 +1,4 @@
-# Simulates the best move, expects the opponent to make the worst move for the agent
+# Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning)
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
 import time
 
@@ -40,7 +40,7 @@ def simulate(board, piece, move):
 class OutOfTime(Exception):
     pass
 
-def minimax(board, depth, maximising, player, deadline):
+def minimax(board, depth, maximising, player, deadline, alpha, beta):
     if time.perf_counter() > deadline:
         raise OutOfTime
     side = board.current_player
@@ -57,15 +57,21 @@ def minimax(board, depth, maximising, player, deadline):
             best = -float("inf")
             for piece, move in moves:
                 sim = simulate(board, piece, move)
-                score = minimax(sim, depth - 1, not maximising, player, deadline)
+                score = minimax(sim, depth - 1, not maximising, player, deadline, alpha, beta)
                 best = max(best, score)
+                alpha = max(alpha, best)
+                if beta <= alpha:
+                    break
             return best
         else:
             best = float("inf")
             for piece, move in moves:
                 sim = simulate(board, piece, move)
-                score = minimax(sim, depth - 1, not maximising, player, deadline)
+                score = minimax(sim, depth - 1, not maximising, player, deadline, alpha, beta)
                 best = min(best, score)
+                beta = min(beta, best)
+                if beta <= alpha:
+                    break
             return best
 
 def agent(board, player, var):
@@ -77,16 +83,22 @@ def agent(board, player, var):
 
     depthBestScore = -float("inf")
     depth = 1
+    bestPair = legal[0]
+    alpha = -float("inf")
+    beta = float("inf")
     try:
         while True:
             depthBestScore = -float("inf")
             depthBestPair = None
+            alpha = -float("inf")
+            beta = float("inf")
             for piece, move in legal:
                 sim = simulate(board, piece, move)
-                score = minimax(sim, depth - 1, False, player, deadline)
+                score = minimax(sim, depth - 1, False, player, deadline, alpha, beta)
                 if score > depthBestScore:
                     depthBestScore = score
                     depthBestPair = piece, move
+                alpha = max(alpha, depthBestScore)
             bestPair = depthBestPair
             if depthBestScore >= 10000 or depth >= 30:
                 break
