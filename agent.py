@@ -34,19 +34,34 @@ def moveScore(board, piece, move):
 
 def evaluate(board, player):
     score = 0
+    myKing = None
     for piece in board.get_pieces():
+        if piece.name.lower() == "king" and piece.player == player:
+            myKing = piece.position
+
+    for piece in board.get_pieces():
+        name = piece.name.lower()
         if piece.player == player:
-            sign = 1 
+            sign = 1
         else:
             sign = -1
         score += sign * getValue(piece)
-        if piece.name.lower() == "pawn":
+
+        if name == "pawn":
             if piece.player.name == "white":
                 steps = 3 - piece.position.y
             else:
                 steps = piece.position.y - 1
-            score += sign * 0.1 * steps
-    
+            if steps >= 2:
+                score += sign * 1.0
+            else:
+                score += sign * 0.15 * steps
+
+        elif sign == -1 and name != "king" and myKing is not None:
+            d = max(abs(piece.position.x - myKing.x), abs(piece.position.y - myKing.y))
+            if d <= 2:
+                score -= 0.04 * getValue(piece) * (3 - d)
+
     return score
 
 def simulate(board, piece, move):
