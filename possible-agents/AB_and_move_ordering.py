@@ -22,7 +22,7 @@ def moveScore(board, piece, move):
         victim = board[pos].piece
         if victim is not None:
             score += 10 * getValue(victim)
-            score -= getValue(piece)
+            score -= min(getValue(piece), 9)
 
     if piece.name.lower() == "pawn":
         if piece.player.name == "white" and move.position.y == 0:
@@ -71,6 +71,7 @@ def minimax(board, depth, maximising, player, deadline, alpha, beta):
     elif depth == 0:
         return evaluate(board, player)
     else:
+        moves.sort(key=lambda pm: moveScore(board, pm[0], pm[1]), reverse=True)
         if maximising:
             best = -float("inf")
             for piece, move in moves:
@@ -119,6 +120,8 @@ def agent(board, player, var):
                     depthBestPair = piece, move
                 alpha = max(alpha, depthBestScore)
             bestPair = depthBestPair
+            legal.remove(bestPair)
+            legal.insert(0, bestPair)
             if depthBestScore >= 10000 or depth >= 30:
                 break
             depth += 1
