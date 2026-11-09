@@ -1,4 +1,4 @@
-# Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning)
+# Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning and move ordering)
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
 import time
 import random
@@ -14,6 +14,23 @@ values = {
 
 def getValue(piece):
     return values.get(piece.name.lower(), 0)
+
+def moveScore(board, piece, move):
+    score = 0
+
+    for pos in move.captures:
+        victim = board[pos].piece
+        if victim is not None:
+            score += 10 * getValue(victim)
+            score -= min(getValue(piece), 9)
+
+    if piece.name.lower() == "pawn":
+        if piece.player.name == "white" and move.position.y == 0:
+            score += 100
+        elif piece.player.name == "black" and move.position.y == 4:
+            score += 100
+
+    return score
 
 def evaluate(board, player):
     score = 0
@@ -54,6 +71,7 @@ def minimax(board, depth, maximising, player, deadline, alpha, beta):
     elif depth == 0:
         return evaluate(board, player)
     else:
+        moves.sort(key=lambda pm: moveScore(board, pm[0], pm[1]), reverse=True)
         if maximising:
             best = -float("inf")
             for piece, move in moves:
@@ -102,6 +120,8 @@ def agent(board, player, var):
                     depthBestPair = piece, move
                 alpha = max(alpha, depthBestScore)
             bestPair = depthBestPair
+            legal.remove(bestPair)
+            legal.insert(0, bestPair)
             if depthBestScore >= 10000 or depth >= 30:
                 break
             depth += 1
