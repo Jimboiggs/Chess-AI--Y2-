@@ -110,7 +110,10 @@ def minimax(board, depth, maximising, player, deadline, alpha, beta):
 
 def agent(board, player, var):
     budget = var[1]
-    deadline = time.perf_counter() + min(budget * 0.3, 4.0)   # about 4 seconds
+    seconds = min(budget * 0.5, 7.0)
+    if var[0] > 40:
+        seconds = 3.0
+    deadline = time.perf_counter() + seconds
     legal = list_legal_moves_for(board, player)
     if not legal:
         return None, None
