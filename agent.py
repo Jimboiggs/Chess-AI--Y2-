@@ -12,6 +12,59 @@ values = {
     "king" : 10
 }
 
+boardSize = 5
+
+knightJumps = [(1, 2), (2, 1), (-1, 2), (-2, 1), (1, -2), (2, -1), (-1, -2), (-2, -1)]
+straightDirections = [(1, 0), (-1, 0), (0, 1), (0, -1)]
+diagonalDirections = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
+kingSteps = straightDirections + diagonalDirections
+
+jumpingPieces = {"knight": knightJumps, "right": knightJumps, "king": kingSteps}
+
+slidingPieces = {
+    "right": straightDirections,
+    "bishop": diagonalDirections,
+    "queen": straightDirections + diagonalDirections,
+}
+
+def onBoard(x, y):
+    return 0 <= x < boardSize and 0 <= y < boardSize
+
+def recordAttack(attackedSquares, square, attackerValue):
+    if square not in attackedSquares or attackerValue < attackedSquares[square]:
+        attackedSquares[square] = attackerValue
+
+def attackMap(pieces, occupied):
+    attackedSquares = {}
+
+    for name, x, y, isWhite in pieces:
+        if name == "king":
+            attackerValue = 100
+        else:
+            attackerValue = values[name]
+
+        if name == "pawn":
+            forward = -1 if isWhite else 1
+            jumps = [(-1, forward), (1, forward)]
+        else:
+            jumps = jumpingPieces.get(name, [])
+
+        for dx, dy in jumps:
+            if onBoard(x + dx, y + dy):
+                recordAttack(attackedSquares, (x + dx, y + dy), attackerValue)
+
+        for dx, dy in slidingPieces.get(name, []):
+            nextX = x + dx
+            nextY = y + dy
+            while onBoard(nextX, nextY):
+                recordAttack(attackedSquares, (nextX, nextY), attackerValue)
+                if (nextX, nextY) in occupied:
+                    break
+                nextX = nextX + dx
+                nextY = nextY + dy
+
+    return attackedSquares
+
 def getValue(piece):
     return values.get(piece.name.lower(), 0)
 
@@ -32,37 +85,63 @@ def moveScore(board, piece, move):
 
     return score
 
-def evaluate(board, player):
+def sideScore(pieces, ownAttacks, enemyAttacks, occupied, hasTurn):
     score = 0
-    myKing = None
-    for piece in board.get_pieces():
-        if piece.name.lower() == "king" and piece.player == player:
-            myKing = piece.position
+    dangers = []
 
-    for piece in board.get_pieces():
-        name = piece.name.lower()
-        if piece.player == player:
-            sign = 1
-        else:
-            sign = -1
-        score += sign * getValue(piece)
+    for name, x, y, isWhite in pieces:
+        pieceValue = values[name]
+        score = score + pieceValue
 
         if name == "pawn":
-            if piece.player.name == "white":
-                steps = 3 - piece.position.y
+            if isWhite:
+                steps = 3 - y
+                ahead = (x, y - 1)
             else:
-                steps = piece.position.y - 1
+                steps = y - 1
+                ahead = (x, y + 1)
             if steps >= 2:
-                score += sign * 1.0
+                if ahead in occupied:
+                    score = score + 0.4
+                else:
+                    score = score + 1.5
             else:
-                score += sign * 0.15 * steps
+                score = score + 0.15 * steps
 
-        elif sign == -1 and name != "king" and myKing is not None:
-            d = max(abs(piece.position.x - myKing.x), abs(piece.position.y - myKing.y))
-            if d <= 2:
-                score -= 0.04 * getValue(piece) * (3 - d)
+        if name != "king" and (x, y) in enemyAttacks:
+            cheapestAttacker = enemyAttacks[(x, y)]
+            if (x, y) not in ownAttacks:
+                dangers.append(pieceValue)
+            elif cheapestAttacker < pieceValue:
+                dangers.append(pieceValue - cheapestAttacker)
+
+    if dangers:
+        if hasTurn:
+            score = score - 0.8 * (sum(dangers) - max(dangers))
+        else:
+            score = score - 0.8 * max(dangers)
 
     return score
+
+
+def evaluate(board, player):
+    occupied = set()
+    myPieces = []
+    theirPieces = []
+
+    for piece in board.get_pieces():
+        occupied.add((piece.position.x, piece.position.y))
+        entry = (piece.name.lower(), piece.position.x, piece.position.y, piece.player.name == "white")
+        if piece.player == player:
+            myPieces.append(entry)
+        else:
+            theirPieces.append(entry)
+
+    myAttacks = attackMap(myPieces, occupied)
+    theirAttacks = attackMap(theirPieces, occupied)
+    myTurn = board.current_player == player
+
+    return sideScore(myPieces, myAttacks, theirAttacks, occupied, myTurn) - sideScore(theirPieces, theirAttacks, myAttacks, occupied, not myTurn)
 
 def simulate(board, piece, move):
     simBoard = board.clone()
