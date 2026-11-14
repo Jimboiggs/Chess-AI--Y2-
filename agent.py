@@ -1,4 +1,4 @@
-# Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning and move ordering)
+# Simulates the best move, expects the opponent to make the worst move for the agent (now with alpha-beta pruning move ordering, and improved timings and evaluation function)
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
 import time
 import random
@@ -187,12 +187,24 @@ def minimax(board, depth, maximising, player, deadline, alpha, beta):
                     break
             return best
 
-def agent(board, player, var):
-    budget = var[1]
+gameClock = {"start": None, "lastPly": 0}
+
+
+def thinkingTime(budget, ply):
+    now = time.perf_counter()
+    if gameClock["start"] is None or ply <= gameClock["lastPly"]:
+        gameClock["start"] = now
+    gameClock["lastPly"] = ply
+
+    secondsLeft = 300 - 25 - (now - gameClock["start"])
     seconds = min(budget * 0.5, 7.0)
-    if var[0] > 40:
-        seconds = 3.0
-    deadline = time.perf_counter() + seconds
+    if ply > 40:
+        seconds = min(seconds, 3.0)
+    seconds = min(seconds, secondsLeft / 12)
+    return max(seconds, 0.5)
+
+def agent(board, player, var):
+    deadline = time.perf_counter() + thinkingTime(var[1], var[0])
     legal = list_legal_moves_for(board, player)
     if not legal:
         return None, None
@@ -222,6 +234,6 @@ def agent(board, player, var):
             if depthBestScore >= 10000 or depth >= 30:
                 break
             depth += 1
-    except OutOfTime:
+    except Exception:
         pass
     return bestPair
