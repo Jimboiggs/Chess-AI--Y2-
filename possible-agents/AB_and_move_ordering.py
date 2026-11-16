@@ -201,7 +201,7 @@ def thinkingTime(budget, ply):
     if ply > 40:
         seconds = min(seconds, 3.0)
     seconds = min(seconds, secondsLeft / 12)
-    return max(seconds, 0.5)
+    return min(max(seconds, 0.5), budget * 0.5)
 
 def agent(board, player, var):
     deadline = time.perf_counter() + thinkingTime(var[1], var[0])
