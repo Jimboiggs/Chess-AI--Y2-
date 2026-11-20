@@ -415,7 +415,7 @@ def thinkingTime(budget, ply):
     gameClock["lastPly"] = ply
 
     secondsLeft = 300 - 25 - (now - gameClock["start"])
-    seconds = min(budget * 0.5, 7.0)
+    seconds = min(budget * 0.5, 4)
     if ply > 40:
         seconds = min(seconds, 3.0)
     seconds = min(seconds, secondsLeft / 12)
@@ -445,8 +445,6 @@ def agent(board, player, var):
         fastBoard = toFastBoard(board)
         agentSide = WHITE if player.name == "white" else BLACK
 
-        # Pair each chessmaker move with the same move on the fast board (matched by start and end square).
-        # Only moves chessmaker itself lists are ever searched, so the agent can never return an illegal move.
         fastMoveFor = {(move[0], move[1]): move for move in legalMoves(fastBoard)}
         candidates = []
         for piece, move in legal:
