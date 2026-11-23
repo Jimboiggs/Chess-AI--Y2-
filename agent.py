@@ -1,6 +1,7 @@
 # Minimax with alpha-beta pruning, move ordering, iterative deepening, an improved evaluation function and timings.
 # The search now runs on a fast board (a plain list of 25 squares) instead of copying chessmaker boards,
 # so it can look several moves further ahead in the same time.
+# A transposition table remembers positions already searched, so repeated positions are not searched twice.
 from extension.board_utils import list_legal_moves_for, take_notes, copy_piece_move
 import time
 import random
@@ -370,40 +371,104 @@ def evaluate(board, player):
 class OutOfTime(Exception):
     pass
 
+
+# ======================================================================================
+# TRANSPOSITION TABLE
+# The same position is often reached by different move orders (e.g. knight out then pawn, or pawn then knight).
+# We remember each position's result so it is only searched once per move.
+#   EXACT    : the stored score is the true minimax score
+#   AT_LEAST : the search was cut off high, so the true score is at least the stored score
+#   AT_MOST  : the search was cut off low, so the true score is at most the stored score
+# ======================================================================================
+
+EXACT, AT_LEAST, AT_MOST = 0, 1, 2
+transpositionTable = {}
+MAX_TABLE_SIZE = 400000            # cleared if it grows past this, to keep memory small
+
+
+def positionKey(board, player):
+    # player is included because scores are stored from that side's point of view,
+    # so two games running at the same time can never read each other's results
+    return (tuple(board.squares), board.sideToMove, frozenset(board.unmovedPawns), board.enPassant, player)
+
+
+def rememberResult(key, depth, best, bestMove, searchAlpha, searchBeta):
+    # Store the result of a search, labelled with what kind of score it is, then return the score.
+    if abs(best) >= 10000:         # winning/losing scores depend on the distance to mate, so they are not stored
+        return best
+    if best <= searchAlpha:
+        scoreType = AT_MOST
+    elif best >= searchBeta:
+        scoreType = AT_LEAST
+    else:
+        scoreType = EXACT
+    if len(transpositionTable) > MAX_TABLE_SIZE:
+        transpositionTable.clear()
+    transpositionTable[key] = (depth, scoreType, best, bestMove)
+    return best
+
 def minimax(board, depth, maximising, player, deadline, alpha, beta):
     if time.perf_counter() > deadline:
         raise OutOfTime
+
+    # Have we already searched this exact position at least this deep?
+    key = None
+    rememberedMove = None
+    if depth > 0:
+        key = positionKey(board, player)
+        remembered = transpositionTable.get(key)
+        if remembered is not None:
+            storedDepth, scoreType, storedScore, rememberedMove = remembered
+            if storedDepth >= depth:
+                if scoreType == EXACT:
+                    return storedScore
+                elif scoreType == AT_LEAST:
+                    alpha = max(alpha, storedScore)
+                else:
+                    beta = min(beta, storedScore)
+                if beta <= alpha:
+                    return storedScore
+    searchAlpha, searchBeta = alpha, beta
+
     side = board.sideToMove
     moves = legalMoves(board)
     if not moves:
         if side == player:
-            return -10000
+            return -10000 - depth      # losing sooner (more depth still left) is worse
         else:
-            return 10000
+            return 10000 + depth       # winning sooner is better
     elif depth == 0:
         return evaluate(board, player)
     else:
         moves.sort(key=lambda move: moveScore(board, move), reverse=True)
+        if rememberedMove in moves:    # the best move found here last time is tried first
+            moves.remove(rememberedMove)
+            moves.insert(0, rememberedMove)
+        bestMove = None
         if maximising:
             best = -float("inf")
             for move in moves:
                 sim = simulate(board, move)
                 score = minimax(sim, depth - 1, not maximising, player, deadline, alpha, beta)
+                if score > best:
+                    bestMove = move
                 best = max(best, score)
                 alpha = max(alpha, best)
                 if beta <= alpha:
                     break
-            return best
+            return rememberResult(key, depth, best, bestMove, searchAlpha, searchBeta)
         else:
             best = float("inf")
             for move in moves:
                 sim = simulate(board, move)
                 score = minimax(sim, depth - 1, not maximising, player, deadline, alpha, beta)
+                if score < best:
+                    bestMove = move
                 best = min(best, score)
                 beta = min(beta, best)
                 if beta <= alpha:
                     break
-            return best
+            return rememberResult(key, depth, best, bestMove, searchAlpha, searchBeta)
 
 gameClock = {"start": None, "lastPly": 0}
 
@@ -415,7 +480,7 @@ def thinkingTime(budget, ply):
     gameClock["lastPly"] = ply
 
     secondsLeft = 300 - 25 - (now - gameClock["start"])
-    seconds = min(budget * 0.5, 4)
+    seconds = min(budget * 0.25, 3.5)
     if ply > 40:
         seconds = min(seconds, 3.0)
     seconds = min(seconds, secondsLeft / 12)
@@ -442,6 +507,7 @@ def agent(board, player, var):
     bestPair = legal[0]
 
     try:
+        transpositionTable.clear()     # positions from the last move are not reused
         fastBoard = toFastBoard(board)
         agentSide = WHITE if player.name == "white" else BLACK
 
