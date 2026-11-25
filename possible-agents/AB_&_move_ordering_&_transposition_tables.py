@@ -480,11 +480,11 @@ def thinkingTime(budget, ply):
     gameClock["lastPly"] = ply
 
     secondsLeft = 300 - 25 - (now - gameClock["start"])
-    seconds = min(budget * 0.25, 3.5)
+    seconds = min(budget * 0.72, 10.0)
     if ply > 40:
         seconds = min(seconds, 3.0)
     seconds = min(seconds, secondsLeft / 12)
-    return min(max(seconds, 0.5), budget * 0.5)
+    return min(max(seconds, 0.5), budget * 0.72)
 
 
 def bestCapture(legal, board):
