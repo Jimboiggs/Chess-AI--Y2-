@@ -7,6 +7,7 @@ The aim of this project it to make the best possible AI agent to defeat another 
 * Alpha-beta pruning agent - Doesn't keep searching when there isn't going to be a better solution
 * Move ordering agent - Scores moves and explores higher scoring moves first
 * Faster board agent - uses its own functions for the board since ChessMaker can be slow
+* Transposition tables agent - Stores previously calculated game positions
 
 I tested the agents frequently on my local machine and weekly on the server to ensure I accounted for different searching speeds.
 
