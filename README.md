@@ -19,6 +19,7 @@ All of the agents are stored in the 'possible-agents' folder. The current best a
 Requires Chessmaker installed:
 
 ```pip install chessmaker```
+
 ## Modified chess explanation
 The board consists of several pieces chosen from the set {Right, Knight, Bishop, Queen, King,
 Pawn}, each with its own movement rules:
@@ -33,3 +34,6 @@ perpendicular, jumping over other pieces.
 * Pawn: Move one square forward. Pawn captures an opponent piece by moving one
 square diagonally forward to the occupied square. When pawn can reach the
 opponent's back rank, pawn is promoted to Queen.
+
+## Generative AI usage
+The coursework rules stated generative AI was allowed to assist development. Therefore, I made the main search algorithms and evaluation functions myself. I later used Claude to help optimise the agent with a faster board, improved evaluation function and transposition tables. I found this balance helped me properly understand how the search algorithms worked whilst still developing a competitive agent.
